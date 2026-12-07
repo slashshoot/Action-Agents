@@ -48,7 +48,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 <script>
 (function(){
 // ---------- Configuração (ajustável) ----------
-var WALK=3.5,RUN=9,ACC=34,DEC=38,TURN=9,G=25,JH=1.45,AIRA=22,ROLLD=.65,ROLLS=10,PR=.4,PH=1.8;
+var WALK=3.5,RUN=9,BUTTON_RUN=10.5,ACC=34,DEC=38,TURN=9,G=25,JH=1.45,AIRA=22,ROLLD=.65,ROLLS=10,PR=.4,PH=1.8;
 var cfg={sz:72,op:.7,sens:1,dist:4.6,pos:{bj:[.88,.78],br:[.76,.88],bn:[.9,.5]}};
 try{var sv=JSON.parse(localStorage.getItem('aa_cfg')||'null');if(sv){cfg.sz=sv.sz;cfg.op=sv.op;cfg.sens=sv.sens;cfg.pos=sv.pos;cfg.dist=sv.dist||4.6}}catch(e){}
 function save(){try{localStorage.setItem('aa_cfg',JSON.stringify(cfg))}catch(e){}}
@@ -184,9 +184,9 @@ function getInput(){
   var fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
   var dx=fx*jy+rx*jx,dz=fz*jy+rz*jx,l=Math.hypot(dx,dz);
   if(l>0){dx/=l;dz/=l}
-  return{dx:dx,dz:dz,mag:mag<.12?0:mag,run:autoRun||K.ShiftLeft||mag>.9};
+  return{dx:dx,dz:dz,mag:mag<.12?0:mag,run:autoRun||K.ShiftLeft||mag>.9,boost:autoRun||K.ShiftLeft};
 }
-function spd(I){return I.run?RUN:WALK*Math.min(1,I.mag/.6)}
+function spd(I){return I.boost?BUTTON_RUN:(I.run?RUN:WALK*Math.min(1,I.mag/.6))}
 
 // ---------- Estados ----------
 function jump(){vy=Math.sqrt(2*G*JH);jb=0;coy=0;grounded=false;st='air';cap=Math.max(Math.hypot(vx,vz),WALK)}
