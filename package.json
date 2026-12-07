@@ -1,0 +1,19 @@
+{
+  "name": "action-agents",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Action Agents - TPS com parkour (HTML + Three.js + Capacitor)",
+  "scripts": {
+    "build": "node scripts/prepare-www.js",
+    "android:add": "cap add android && node scripts/patch-android.js",
+    "sync": "node scripts/prepare-www.js && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "three": "0.128.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
+}

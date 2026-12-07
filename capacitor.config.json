@@ -1,0 +1,8 @@
+{
+  "appId": "com.actionagents.game",
+  "appName": "Action Agents",
+  "webDir": "www",
+  "backgroundColor": "#0e131b",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}

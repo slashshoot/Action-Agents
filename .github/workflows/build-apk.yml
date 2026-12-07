@@ -1,0 +1,86 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Localizar o projeto (pasta normal ou ZIP enviado)
+        id: dir
+        run: |
+          if [ -f package.json ]; then
+            echo "path=." >> "$GITHUB_OUTPUT"
+          else
+            Z=$(ls ./*.zip 2>/dev/null | head -n1 || true)
+            if [ -z "$Z" ]; then echo "Nenhum package.json nem .zip encontrado na raiz do repositorio"; exit 1; fi
+            mkdir -p _project && unzip -q -o "$Z" -d _project
+            PJ=$(find _project -maxdepth 3 -name package.json | head -n1)
+            if [ -z "$PJ" ]; then echo "package.json nao encontrado dentro do ZIP"; exit 1; fi
+            echo "path=$(dirname "$PJ")" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar dependencias (inclui Three.js local)
+        working-directory: ${{ steps.dir.outputs.path }}
+        run: npm install
+
+      - name: Montar www (Three.js embutido)
+        working-directory: ${{ steps.dir.outputs.path }}
+        run: npm run build
+
+      - name: Criar projeto Android (Capacitor)
+        working-directory: ${{ steps.dir.outputs.path }}
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          node scripts/patch-android.js
+
+      - name: Gerar icones (opcional)
+        working-directory: ${{ steps.dir.outputs.path }}
+        continue-on-error: true
+        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor "#0e131b" --iconBackgroundColorDark "#0e131b"
+
+      - name: Sincronizar
+        working-directory: ${{ steps.dir.outputs.path }}
+        run: npx cap sync android
+
+      - name: Compilar APK
+        working-directory: ${{ steps.dir.outputs.path }}/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Renomear APK
+        run: cp "${{ steps.dir.outputs.path }}/android/app/build/outputs/apk/debug/app-debug.apk" ActionAgents.apk
+
+      - name: Guardar APK (aba Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActionAgents-APK
+          path: ActionAgents.apk
+
+      - name: Publicar em Releases (download direto do APK)
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Action Agents - build ${{ github.run_number }}
+          files: ActionAgents.apk
