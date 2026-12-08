@@ -518,8 +518,20 @@ function frame(now){
 
   // Visual (animação procedural)
   var sp=Math.hypot(vx,vz);
+  if(shooting)body=yaw;
   Gp.position.set(P.x,P.y,P.z);Gp.rotation.y=body;
   squash=Math.max(0,squash-dt*5);animate(dt,sp);
+
+  // Postura de disparo: rifle segurado com as duas mãos
+  if(shooting && st!=='roll' && st!=='mantle'){
+    aL[0].rotation.x=-1.05;
+    aL[0].rotation.z=-.35;
+    aL[1].rotation.x=-.65;
+
+    aR[0].rotation.x=-1.05;
+    aR[0].rotation.z=.35;
+    aR[1].rotation.x=-.45;
+  }
   updateBots(dt);
   if(st==='roll')rollA=ss(Math.min(1,rollT/ROLLD))*Math.PI*2;else rollA=0;
   
@@ -535,12 +547,13 @@ function frame(now){
   var cp=Math.cos(pitch),ox=-Math.sin(yaw)*cp,oy=Math.sin(pitch),oz=-Math.cos(yaw)*cp,dist=cfg.dist+(Math.min(cfg.dist,3.1)-cfg.dist)*aimBlend,d=dist;
   for(var i=1;i<=12;i++){var tt=dist*i/12;if(solid(pivot.x+ox*tt,pivot.y+oy*tt,pivot.z+oz*tt,.3)){d=Math.max(.8,dist*(i-1)/12);break}}
   camD=d<camD?d:camD+(d-camD)*Math.min(1,3*dt);
-  C.position.set(pivot.x+ox*camD+Math.cos(yaw)*.38*aimBlend,pivot.y+oy*camD,pivot.z+oz*camD-Math.sin(yaw)*.38*aimBlend);
-  C.lookAt(
-    pivot.x+Math.cos(yaw)*.7,
-    pivot.y,
-    pivot.z-Math.sin(yaw)*.7
+  var shoulder=.65;
+  C.position.set(
+    pivot.x+ox*camD+Math.cos(yaw)*shoulder,
+    pivot.y+oy*camD,
+    pivot.z+oz*camD-Math.sin(yaw)*shoulder
   );
+  C.lookAt(pivot.x,pivot.y,pivot.z);
 
   shootCooldown-=dt;
   if(shooting && shootCooldown<=0){
@@ -591,6 +604,8 @@ function applyCfg(){
   for(var k in btns)place(k);
 }
 var drag=null;
+var shotTouch=null;
+
 Object.keys(btns).forEach(function(k){
   var el=btns[k];
   el.addEventListener('pointerdown',function(e){
@@ -599,14 +614,51 @@ Object.keys(btns).forEach(function(k){
     if(k==='bj'){if(!jumpH)jumpP=true;jumpH=true;el.classList.add('on')}
     else if(k==='br'){rollP=true;el.classList.add('on')}
     else if(k==='bn'){autoRun=!autoRun;el.classList.toggle('on',autoRun)}
-    else if(k==='bs'){shooting=true;el.classList.add('on')}
-    else if(k==='ba'){aiming=true;shooting=true;el.classList.add('on')}
+    else if(k==='bs'){
+      shooting=true;
+      shotTouch={id:e.pointerId,x:e.clientX,y:e.clientY};
+      el.classList.add('on');
+    }
+    else if(k==='ba'){
+      aiming=true;
+      shooting=true;
+      shotTouch={id:e.pointerId,x:e.clientX,y:e.clientY};
+      el.classList.add('on');
+    }
     try{el.setPointerCapture(e.pointerId)}catch(x){}
   });
   el.addEventListener('pointermove',function(e){
-    if(editing()&&drag===k){cfg.pos[k]=[Math.min(.97,Math.max(.03,e.clientX/innerWidth)),Math.min(.97,Math.max(.05,e.clientY/innerHeight))];place(k)}
+    if(editing()&&drag===k){
+      cfg.pos[k]=[Math.min(.97,Math.max(.03,e.clientX/innerWidth)),Math.min(.97,Math.max(.05,e.clientY/innerHeight))];
+      place(k);
+    }else if(shotTouch && shotTouch.id===e.pointerId){
+      var dx=e.clientX-shotTouch.x;
+      var dy=e.clientY-shotTouch.y;
+
+      yawT-=dx*.006*cfg.sens;
+      pitchT=Math.max(-.5,Math.min(1.2,pitchT+dy*.005*cfg.sens));
+
+      shotTouch.x=e.clientX;
+      shotTouch.y=e.clientY;
+    }
   });
-  function release(){if(editing()){drag=null;save();return}if(k==='bj'){jumpH=false;el.classList.remove('on')}if(k==='br')el.classList.remove('on');if(k==='bs'){shooting=false;el.classList.remove('on')}if(k==='ba'){aiming=false;shooting=false;el.classList.remove('on')}}
+
+  function release(){
+    if(editing()){drag=null;save();return}
+    if(k==='bj'){jumpH=false;el.classList.remove('on')}
+    if(k==='br')el.classList.remove('on');
+    if(k==='bs'){
+      shooting=false;
+      shotTouch=null;
+      el.classList.remove('on');
+    }
+    if(k==='ba'){
+      aiming=false;
+      shooting=false;
+      shotTouch=null;
+      el.classList.remove('on');
+    }
+  }
   el.addEventListener('pointerup',release);el.addEventListener('pointercancel',release);
   el.addEventListener('contextmenu',function(e){e.preventDefault()});
 });
