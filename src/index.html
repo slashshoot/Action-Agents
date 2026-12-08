@@ -561,7 +561,21 @@ function frame(now){
   );
 
   // Câmera alinhada com a direção da mira
-  C.lookAt(pivot.x,pivot.y,pivot.z);
+  var lookAhead=3.0;
+  C.lookAt(
+    pivot.x+Math.sin(yaw)*lookAhead,
+    pivot.y,
+    pivot.z+Math.cos(yaw)*lookAhead
+  );
+
+  // Alinha o corpo com a direção real da mira
+  if(shooting){
+    var aimDir=new THREE.Vector3();
+    C.getWorldDirection(aimDir);
+    body=Math.atan2(aimDir.x,aimDir.z);
+    Gp.rotation.y=body;
+    Bp.rotation.z=0;
+  }
 
   shootCooldown-=dt;
   if(shooting && shootCooldown<=0){
