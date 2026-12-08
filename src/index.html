@@ -544,16 +544,24 @@ function frame(now){
   pivot.x+=(P.x-pivot.x)*Math.min(1,18*dt);pivot.y+=(P.y+1.5-pivot.y)*Math.min(1,9*dt);pivot.z+=(P.z-pivot.z)*Math.min(1,18*dt);
   aimBlend+=( (aiming?1:0)-aimBlend)*Math.min(1,12*dt);
   document.body.classList.toggle('aiming',aimBlend>.15);
-  var cp=Math.cos(pitch),ox=-Math.sin(yaw)*cp,oy=Math.sin(pitch),oz=-Math.cos(yaw)*cp,dist=cfg.dist+(Math.min(cfg.dist,3.1)-cfg.dist)*aimBlend,d=dist;
+  var aimDistance=2.25;var cp=Math.cos(pitch),ox=-Math.sin(yaw)*cp,oy=Math.sin(pitch),oz=-Math.cos(yaw)*cp,dist=cfg.dist+(aimDistance-cfg.dist)*aimBlend,d=dist;
   for(var i=1;i<=12;i++){var tt=dist*i/12;if(solid(pivot.x+ox*tt,pivot.y+oy*tt,pivot.z+oz*tt,.3)){d=Math.max(.8,dist*(i-1)/12);break}}
   camD=d<camD?d:camD+(d-camD)*Math.min(1,3*dt);
-  var shoulder=1.15;
+  var shoulder=.72+.18*aimBlend;
   C.position.set(
     pivot.x+ox*camD+Math.cos(yaw)*shoulder,
     pivot.y+oy*camD,
     pivot.z+oz*camD-Math.sin(yaw)*shoulder
   );
-  C.lookAt(pivot.x,pivot.y,pivot.z);
+
+  // Desloca o personagem para a esquerda da tela
+  // e mantém o centro livre para a mira
+  var lookShift=1.35+.25*aimBlend;
+  C.lookAt(
+    pivot.x+Math.cos(yaw)*lookShift,
+    pivot.y,
+    pivot.z-Math.sin(yaw)*lookShift
+  );
 
   shootCooldown-=dt;
   if(shooting && shootCooldown<=0){
