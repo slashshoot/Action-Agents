@@ -137,7 +137,7 @@ mk(rifle,.025,.07,.18,gunMetal,.075,0,.2);
 
 aR[1].add(rifle);
 rifle.position.set(0,-.31,.13);
-rifle.rotation.x=-.15;
+rifle.rotation.x=1.35;
 // ---------- FIM DO RIFLE ----------
 // Animação procedural: cada articulação tem um alvo por estado e é suavizada (blend)
 var ph=0,tm=0,J=['thL','thR','knL','knR','shL','shR','elL','elR','azL','azR','tx','ty','py'],A={},Tg={};
@@ -518,8 +518,14 @@ function frame(now){
 
   // Visual (animação procedural)
   var sp=Math.hypot(vx,vz);
-  if(shooting)body=yaw;
-  Gp.position.set(P.x,P.y,P.z);Gp.rotation.y=body;
+
+  // Durante o disparo, o corpo acompanha a direção horizontal da mira
+  if(shooting){
+    body=yaw;
+  }
+
+  Gp.position.set(P.x,P.y,P.z);
+  Gp.rotation.y=body;
   squash=Math.max(0,squash-dt*5);animate(dt,sp);
 
   // Postura de disparo: rifle segurado com as duas mãos
