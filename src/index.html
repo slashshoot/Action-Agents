@@ -414,8 +414,18 @@ function tickGround(dt,I){
   if(I.mag>0&&mcd<=0&&(I.run||jb>0)&&mantle(I))return;
   if(rollP&&rcd<=0)return startRoll(I);
   if(jb>0)return jump();
-  carve(I,dt);
-  face(I.dx,I.dz,dt);
+
+  if(shooting){
+    if(I.mag>0){
+      var t=spd(I);
+      mt(I.dx*t,I.dz*t,ACC*dt);
+    }else{
+      mt(0,0,DEC*dt);
+    }
+  }else{
+    carve(I,dt);
+    face(I.dx,I.dz,dt);
+  }
 }
 function startSlide(I){
   if(st!=='gnd'||!grounded||slideCD>0)return false;
