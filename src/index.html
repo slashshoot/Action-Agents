@@ -154,6 +154,45 @@ function gait(dt,sp){
   Tg.tx=a*(.06+.25*r)+Math.sin(tm*1.6)*.02*(1-a);Tg.ty=s*.14*amp;
   Tg.py=.93-.07*amp-.02*amp*Math.cos(2*ph);
 }
+function combatGait(dt,sp){
+  var forward=vx*Math.sin(yaw)+vz*Math.cos(yaw);
+  var side=-vx*Math.cos(yaw)+vz*Math.sin(yaw);
+  var speed=Math.hypot(forward,side);
+  var amp=Math.min(1,speed/2.5);
+  var phaseSpeed=Math.max(1.5,speed*.19*6.2832);
+  ph+=phaseSpeed*dt;
+  var s=Math.sin(ph),c=Math.cos(ph);
+
+  if(speed<.35){
+    Tg.thL=Tg.thR=0;
+    Tg.knL=Tg.knR=.12;
+    Tg.py=.93;
+    return;
+  }
+
+  if(Math.abs(side)>Math.abs(forward)){
+    var dir=side>0?1:-1;
+    Tg.thL=-s*.38*amp;
+    Tg.thR=s*.38*amp;
+    Tg.knL=Math.max(0,c)*.8*amp;
+    Tg.knR=Math.max(0,-c)*.8*amp;
+    Tg.shL=Tg.shR=0;
+    Tg.tx=.04;
+    Tg.ty=dir*.035;
+    Tg.py=.93-.035*amp*Math.max(0,c);
+  }else{
+    var dir=forward>=0?1:-1;
+    Tg.thL=-s*.55*amp*dir;
+    Tg.thR=s*.55*amp*dir;
+    Tg.knL=Math.max(0,c)*amp;
+    Tg.knR=Math.max(0,-c)*amp;
+    Tg.shL=Tg.shR=0;
+    Tg.tx=forward<0?-.04:.12;
+    Tg.ty=0;
+    Tg.py=.93-.05*amp;
+  }
+}
+
 function animate(dt,sp){
   tm+=dt;var k,w;
   for(k in Tg)Tg[k]=0;
@@ -175,7 +214,8 @@ function animate(dt,sp){
     Tg.thL=mix(-.35,-1,w);Tg.thR=mix(.2,.25,w);Tg.knL=mix(.5,1.1,w);Tg.knR=mix(.5,.7,w);
     Tg.shL=Tg.shR=mix(-.2,-1.2,w);Tg.elL=Tg.elR=mix(-.4,-.7,w);Tg.azL=Tg.azR=mix(1,.2,w);Tg.tx=.08;
   }else{
-    gait(dt,sp);
+    if(shooting)combatGait(dt,sp);
+    else gait(dt,sp);
     if(st==='wall'){if(wside>0)Tg.azR=1.3;else Tg.azL=1.3}
   }
   var sl=Math.min(1,squash*1.5);
