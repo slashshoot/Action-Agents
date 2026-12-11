@@ -53,8 +53,8 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 (function(){
 // ---------- Configuração (ajustável) ----------
 var WALK=3.5,RUN=9,BUTTON_RUN=10.5,ACC=34,DEC=38,TURN=9,G=25,JH=1.45,AIRA=22,ROLLD=.65,ROLLS=10,SLIDED=.9,SLIDES=11.5,PR=.4,PH=1.8;
-var cfg={sz:72,op:.7,sens:1,dist:3.8,pos:{bj:[.88,.78],br:[.76,.88],bn:[.9,.5],bs:[.72,.55],ba:[.9,.66]}};
-try{var sv=JSON.parse(localStorage.getItem('aa_cfg')||'null');if(sv){cfg.sz=sv.sz;cfg.op=sv.op;cfg.sens=sv.sens;cfg.pos=sv.pos;cfg.dist=sv.dist||4.6}}catch(e){}
+var cfg={v:2,sz:72,op:.7,sens:1,dist:3.8,pos:{bj:[.88,.78],br:[.76,.88],bn:[.9,.5],bs:[.72,.55],ba:[.9,.66]}};
+try{var sv=JSON.parse(localStorage.getItem('aa_cfg')||'null');if(sv){cfg.sz=sv.sz;cfg.op=sv.op;cfg.sens=sv.sens;cfg.pos=sv.pos;cfg.dist=(sv.v===2&&sv.dist)?sv.dist:3.8}}catch(e){}
 if(!cfg.pos.bs)cfg.pos.bs=[.72,.55];if(!cfg.pos.ba)cfg.pos.ba=[.9,.66];
 function save(){try{localStorage.setItem('aa_cfg',JSON.stringify(cfg))}catch(e){}}
 
@@ -84,61 +84,141 @@ box(0,.5,62,4,1,4,0x9aa3ad);box(0,1,68,4,2,4,0x9aa3ad);box(0,1.5,74,4,3,4,0x9aa3
 // Parede alta (não escalável)
 box(0,2,90,12,4,.5,0xc0504d);
 
-// ---------- Personagem ----------
+// ---------- Personagem (Fase 1: proporções humanas + rig com IK) ----------
+// Hierarquia: Gp > Bp(pelve) > Tp(abdômen) > Ch(peito) > Nk(pescoço) > Hd(cabeça)
+//             Ch > ombros > cotovelos > punhos/mãos ; Bp > quadris > joelhos > tornozelos
 var Gp=new THREE.Group(),Bp=new THREE.Group();Gp.add(Bp);Bp.position.y=.93;S.add(Gp);
 function mat(c){return new THREE.MeshLambertMaterial({color:c})}
-var mSkin=mat(0xe0b48f),mShirt=mat(0x2f3a4f),mPants=mat(0x3b4048),mBoot=mat(0x16181c),mAcc=mat(0xe5484d),mVis=mat(0x101418);
-var mats=[mSkin,mShirt,mPants,mBoot,mAcc],lastInv=false;
+var mSkin=mat(0xd9a882),mShirt=mat(0x2b3444),mPants=mat(0x3a3f47),mBoot=mat(0x16181c),mAcc=mat(0xe5484d),mVis=mat(0x101418),
+    mVest=mat(0x4a523d),mGear=mat(0x23272d),mGlove=mat(0x1b1e23);
+var gunDark=mat(0x20252d),gunMetal=mat(0x59616b),gunDetail=mat(0x111820);
+var mats=[mSkin,mShirt,mPants,mBoot,mAcc,mVis,mVest,mGear,mGlove,gunDark,gunMetal,gunDetail],lastInv=false;
 function mk(p,w,h,d,m,x,y,z){var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x||0,y||0,z||0);p.add(o);return o}
 function jt(p,x,y,z){var g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g}
 function cy(p,rt,rb,h,m,x,y,z){var o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,10),m);o.position.set(x||0,y||0,z||0);p.add(o);return o}
 function sp(p,r,m,x,y,z){var o=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),m);o.position.set(x||0,y||0,z||0);p.add(o);return o}
-// Humanoide ~1,85 m: pelve > tronco > cabeça/braços; pelve > coxas > joelhos > botas
-var pv=cy(Bp,.17,.16,.22,mPants,0,.02,0);pv.scale.z=.72;
-var Tp=jt(Bp,0,.05,0);
-var ch=cy(Tp,.21,.15,.56,mShirt,0,.28,0);ch.scale.z=.62;
-cy(Tp,.155,.155,.05,mAcc,0,.0,0).scale.z=.7;
-mk(Tp,.26,.3,.12,mBoot,0,.3,-.17);
-var Sc=jt(Tp,0,.5,-.13);mk(Sc,.14,.03,.45,mAcc,0,0,-.22);
-var Hd=jt(Tp,0,.6,0);
-var hs=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),mSkin);hs.position.y=.13;hs.scale.y=1.15;Hd.add(hs);
-mk(Hd,.17,.05,.06,mVis,0,.15,.1);
-var hr=sp(Hd,.127,mBoot,0,.17,-.02);hr.scale.set(1,.8,1.05);
-function arm(x){var s=jt(Tp,x,.52,0);sp(s,.065,mShirt,0,0,0);cy(s,.055,.045,.3,mShirt,0,-.15,0);var e=jt(s,0,-.3,0);sp(e,.045,mSkin,0,0,0);cy(e,.045,.035,.28,mSkin,0,-.14,0);sp(e,.05,mBoot,0,-.3,0);return[s,e]}
-function leg(x){var h=jt(Bp,x,-.02,0);cy(h,.085,.065,.46,mPants,0,-.23,0);var k=jt(h,0,-.46,0);sp(k,.065,mPants,0,0,0);cy(k,.065,.05,.45,mPants,0,-.225,0);mk(k,.12,.1,.27,mBoot,0,-.4,.07);return[h,k]}
-var aL=arm(.27),aR=arm(-.27),lL=leg(.1),lR=leg(-.1);
+// Pelve + cinto tático
+cy(Bp,.15,.14,.2,mPants,0,.02,0).scale.z=.7;
+mk(Bp,.31,.045,.21,mGear,0,.1,0);
+mk(Bp,.06,.11,.06,mGear,-.17,.02,.02);           // porta-carregador lateral
+// Abdômen e peito (coluna em dois segmentos)
+var Tp=jt(Bp,0,.1,0);
+cy(Tp,.135,.14,.2,mShirt,0,.09,0).scale.z=.68;
+var Ch=jt(Tp,0,.18,0);
+cy(Ch,.2,.145,.32,mShirt,0,.13,0).scale.z=.6;     // tronco em V: ombros largos, cintura fina
+// Colete tático discreto (substitui mochila e cachecol)
+mk(Ch,.29,.26,.06,mVest,0,.13,.085);
+mk(Ch,.29,.26,.05,mVest,0,.14,-.085);
+mk(Ch,.07,.04,.2,mVest,.11,.285,0);mk(Ch,.07,.04,.2,mVest,-.11,.285,0);
+mk(Ch,.065,.08,.035,mGear,-.085,.05,.125);mk(Ch,.065,.08,.035,mGear,0,.05,.125);mk(Ch,.065,.08,.035,mGear,.085,.05,.125);
+mk(Ch,.05,.11,.035,mGear,.08,.15,-.12);           // rádio nas costas
+// Pescoço e cabeça (menor, ~1/7,8 da altura)
+var Nk=jt(Ch,0,.29,0);
+cy(Nk,.048,.055,.1,mSkin,0,.04,.005);
+var Hd=jt(Nk,0,.08,0);
+sp(Hd,.1,mSkin,0,.1,0).scale.set(.9,1.12,1);
+mk(Hd,.11,.05,.08,mSkin,0,.025,.03);              // mandíbula
+sp(Hd,.106,mGear,0,.14,-.008).scale.set(.98,.68,1.05); // capacete/boné tático
+mk(Hd,.14,.032,.04,mVis,0,.115,.083);             // óculos
+sp(Hd,.032,mGear,.09,.1,0).scale.x=.55;sp(Hd,.032,mGear,-.09,.1,0).scale.x=.55; // headset
+// Braços: ombro > cotovelo > punho, mangas longas e luvas
+function hand(w,sd){
+  mk(w,.072,.08,.03,mGlove,0,-.045,0);             // palma
+  mk(w,.068,.045,.034,mGlove,0,-.095,.012);        // dedos fechados
+  mk(w,.022,.05,.022,mGlove,sd*.04,-.035,.022).rotation.z=sd*.4; // polegar
+}
+function arm(x){
+  var s=jt(Ch,x,.25,0);sp(s,.07,mShirt,0,0,0);
+  cy(s,.058,.047,.27,mShirt,0,-.145,0);
+  var e=jt(s,0,-.29,0);sp(e,.047,mShirt,0,0,0);
+  cy(e,.046,.036,.24,mShirt,0,-.12,0);
+  cy(e,.039,.039,.05,mGlove,0,-.245,0);
+  var w=jt(e,0,-.27,0);hand(w,x>0?1:-1);
+  return[s,e,w];
+}
+// Pernas: quadril > joelho > tornozelo, joelheira e bota com solado
+function leg(x){
+  var h=jt(Bp,x,-.02,0);cy(h,.088,.066,.45,mPants,0,-.225,0);
+  var k=jt(h,0,-.45,0);sp(k,.064,mPants,0,0,0);mk(k,.1,.11,.045,mGear,0,-.01,.055);
+  cy(k,.064,.048,.4,mPants,0,-.2,0);
+  var a=jt(k,0,-.4,0);cy(a,.05,.056,.08,mBoot,0,0,0);
+  mk(a,.105,.05,.24,mBoot,0,-.03,.045);mk(a,.11,.02,.25,mGear,0,-.05,.045);
+  return[h,k,a];
+}
+var aL=arm(.2),aR=arm(-.2),lL=leg(.1),lR=leg(-.1);
 
-// ---------- RIFLE 3D ----------
-var rifle=new THREE.Group();
-var gunDark=mat(0x20252d);
-var gunMetal=mat(0x59616b);
-var gunDetail=mat(0x111820);
+// ---------- RIFLE 3D (preso ao peito; cano em z=.78, usado pelo traçante) ----------
+var rifle=new THREE.Group();Ch.add(rifle);
+mk(rifle,.055,.08,.32,gunDark,0,0,.12);           // receptor
+mk(rifle,.05,.085,.16,gunDark,0,-.01,-.13);       // coronha
+mk(rifle,.056,.11,.03,gunDetail,0,-.015,-.215);   // soleira
+mk(rifle,.062,.07,.24,gunDetail,0,0,.39);         // guarda-mão
+mk(rifle,.026,.026,.27,gunMetal,0,.005,.64);      // cano
+mk(rifle,.04,.04,.05,gunDetail,0,.005,.755);      // quebra-chamas
+mk(rifle,.03,.014,.42,gunMetal,0,.046,.2);        // trilho
+mk(rifle,.042,.05,.11,gunDetail,0,.075,.1);       // óptica
+mk(rifle,.04,.1,.05,gunDark,0,-.085,.05).rotation.x=-.3; // empunhadura
+mk(rifle,.045,.13,.07,gunDark,0,-.1,.17).rotation.x=.2;  // carregador
 
-// Corpo principal
-mk(rifle,.13,.13,.42,gunDark,0,0,.18);
-
-// Cano
-mk(rifle,.055,.055,.38,gunMetal,0,.015,.55);
-
-// Ponta do cano
-mk(rifle,.075,.075,.07,gunDark,0,.015,.77);
-
-// Empunhadura
-mk(rifle,.075,.19,.09,gunDark,0,-.13,.12);
-
-// Carregador
-mk(rifle,.09,.22,.12,gunDark,0,-.16,.27);
-
-// Mira superior
-mk(rifle,.055,.055,.16,gunDetail,0,.09,.22);
-
-// Detalhes laterais
-mk(rifle,.025,.07,.18,gunMetal,.075,0,.2);
-
-aR[1].add(rifle);
-rifle.position.set(0,-.31,.13);
-rifle.rotation.x=1.35;
-// ---------- FIM DO RIFLE ----------
+// ---------- RIG: posição do rifle + IK de dois ossos para os braços ----------
+var V=function(x,y,z){return new THREE.Vector3(x,y,z)};
+var AX=V(1,0,0),UP=V(0,1,0),FWD=V(0,0,1);
+var POCKET=V(-.14,.24,.07),BUTT=V(0,.005,.215);   // coronha no ombro direito
+var GR_R=V(-.04,-.07,.01),GR_L=V(.027,-.057,.25); // punhos no rifle (espaço do rifle)
+var POLE_R=V(-.8,-.7,-.1),POLE_L=V(.35,-1,-.05);  // direção dos cotovelos
+var TUCK_P=V(-.06,.06,.22),TUCK_D=V(.55,.75,.25).normalize();
+var _m=new THREE.Matrix4(),_xb=V(),_yb=V(),_a=V(),_b=V(),_c=V(),_d=V(),_tp=V(),
+    _qa=new THREE.Quaternion(),_qb=new THREE.Quaternion(),_tq=new THREE.Quaternion(),_eu=new THREE.Euler(0,0,0,'YXZ');
+function basisQ(z,up,out){var x=_xb.crossVectors(up,z);if(x.lengthSq()<1e-6)x.copy(AX);x.normalize();
+  _m.makeBasis(x,_yb.crossVectors(z,x),z);return out.setFromRotationMatrix(_m)}
+function handQ(f,palm){var y=f.clone().normalize().negate(),z=palm.clone().addScaledVector(y,-palm.dot(y)).normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(y,z),y,z))}
+var HQ_R=handQ(V(0,0,1),V(1,0,0)),HQ_L=handQ(V(-.6,.15,.8),V(0,1,0));
+var _iD=V(),_iU=V(),_iE=V(),_iUA=V(),_iFA=V(),_iZ=V(),_iY=V(),_iX=V(),_iQ=new THREE.Quaternion(),_iQ2=new THREE.Quaternion(),_iM=new THREE.Matrix4();
+function ik(a,T,pole,Hq,w){
+  if(w<.001){a[2].quaternion.set(0,0,0,1);return}
+  a[0].rotation.y=0;
+  var S=a[0].position,L1=.29,L2=.27,d=_iD.subVectors(T,S),len=d.length();if(len<1e-4)return;
+  d.divideScalar(len);len=Math.min(Math.max(len,.06),L1+L2-.001);
+  var ca=Math.max(-1,Math.min(1,(L1*L1+len*len-L2*L2)/(2*L1*len))),sa=Math.sqrt(1-ca*ca);
+  var u=_iU.copy(pole).addScaledVector(d,-pole.dot(d));if(u.lengthSq()<1e-6)u.set(0,-1,0).addScaledVector(d,d.y);u.normalize();
+  var E=_iE.copy(S).addScaledVector(d,L1*ca).addScaledVector(u,L1*sa);
+  var ua=_iUA.subVectors(E,S).normalize(),fa=_iFA.copy(S).addScaledVector(d,len).sub(E).normalize();
+  var z=_iZ.copy(fa).addScaledVector(ua,-fa.dot(ua));if(z.lengthSq()<1e-6)z.copy(u).negate();z.normalize();
+  var y=_iY.copy(ua).negate();_iM.makeBasis(_iX.crossVectors(y,z),y,z);_iQ.setFromRotationMatrix(_iM);
+  a[0].quaternion.slerp(_iQ,w);
+  _iQ.setFromAxisAngle(AX,-Math.acos(Math.max(-1,Math.min(1,ua.dot(fa)))));a[1].quaternion.slerp(_iQ,w);
+  _iQ2.copy(a[0].quaternion).multiply(a[1].quaternion).conjugate().multiply(Hq);
+  a[2].quaternion.set(0,0,0,1).slerp(_iQ2,w);
+}
+var rigInit=false,wAim=0,wL=1;
+function updateRig(dt,sp){
+  var tuck=st==='roll'||st==='slide'||st==='mantle',aim=(shooting||aiming)&&!tuck,run=Math.min(1,sp/RUN);
+  wAim+=((aim?1:0)-wAim)*Math.min(1,12*dt);
+  wL+=((st==='mantle'?0:1)-wL)*Math.min(1,14*dt);
+  Ch.rotation.y+=((tuck?0:(aim?-.45:-.12))-Ch.rotation.y)*Math.min(1,12*dt); // ombro esquerdo à frente
+  Nk.rotation.y=-Ch.rotation.y*.85;                                          // cabeça segue a mira
+  Gp.updateMatrixWorld(true);
+  if(tuck){basisQ(TUCK_D,FWD,_tq);_tp.copy(TUCK_P)}
+  else{
+    _eu.set(.3+.3*run,.45,0);_tq.setFromEuler(_eu);                        // pronto-baixo
+    if(wAim>.01){                                                            // cano para o centro da mira
+      Ch.localToWorld(_a.copy(POCKET));C.getWorldDirection(_b);
+      _c.copy(C.position).addScaledVector(_b,30).sub(_a).normalize();
+      Ch.getWorldQuaternion(_qa);_c.applyQuaternion(_qa.conjugate());
+      basisQ(_c,UP,_qb);_tq.slerp(_qb,wAim);
+    }
+    _tp.copy(POCKET).add(_d.copy(BUTT).applyQuaternion(_tq));
+    _tp.y+=Math.sin(ph*2)*.01*run*(1-wAim);
+  }
+  if(!rigInit){rifle.position.copy(_tp);rifle.quaternion.copy(_tq);rigInit=true}
+  var f=Math.min(1,(tuck?18:(aim?28:14))*dt);
+  rifle.position.lerp(_tp,f);rifle.quaternion.slerp(_tq,f);
+  _qa.copy(rifle.quaternion);
+  _a.copy(GR_R).applyQuaternion(_qa).add(rifle.position);_qb.copy(_qa).multiply(HQ_R);ik(aR,_a,POLE_R,_qb,1);
+  _a.copy(GR_L).applyQuaternion(_qa).add(rifle.position);_qb.copy(_qa).multiply(HQ_L);ik(aL,_a,POLE_L,_qb,wL);
+}
+// ---------- FIM DO RIG ----------
 // Animação procedural: cada articulação tem um alvo por estado e é suavizada (blend)
 var ph=0,tm=0,J=['thL','thR','knL','knR','shL','shR','elL','elR','azL','azR','tx','ty','py'],A={},Tg={};
 J.forEach(function(k){A[k]=0;Tg[k]=0});A.py=.93;
@@ -234,7 +314,7 @@ function animate(dt,sp){
   aL[0].rotation.x=A.shL;aL[0].rotation.z=A.azL;aL[1].rotation.x=A.elL;
   aR[0].rotation.x=A.shR;aR[0].rotation.z=-A.azR;aR[1].rotation.x=A.elR;
   Tp.rotation.x=A.tx;Tp.rotation.y=A.ty;Bp.position.y=A.py;Bp.rotation.y=-A.ty*.5;Hd.rotation.x=-A.tx*.6;Hd.rotation.y=-A.ty*.6;
-  Sc.rotation.x=Math.max(-.6,Math.min(1.1,.1+.5*Math.min(1,sp/RUN)-vy*.035+Math.sin(tm*12+ph)*.07*Math.min(1,sp/RUN)));
+  lL[2].rotation.x=-(A.thL+A.knL)*(st==='roll'?.2:.75);lR[2].rotation.x=-(A.thR+A.knR)*(st==='roll'?.2:.75); // pés acompanham o chão
 }
 
 
@@ -408,7 +488,7 @@ var rollT=0,rdx=0,rdz=1,rair=0,rtype=0;
 var slideT=0,slideCD=0,sdx=0,sdz=1;
 var wn={x:0,z:0},wd={x:0,z:0},wsp=0,wallT=0,wside=0;
 var mT=0,mD=.4,mS=null,mE=null,mV=false,mdx=0,mdz=1,mexit=0;
-var yaw=0,pitch=.3,yawT=0,pitchT=.3,camD=4.6,jv={x:0,y:0},jumpP=false,rollP=false,jumpH=false;
+var yaw=0,pitch=.3,yawT=0,pitchT=.3,camD=3.8,jv={x:0,y:0},jumpP=false,rollP=false,jumpH=false;
 var shooting=false,aiming=false,aimBlend=0;
 var pivot={x:0,y:1.5,z:0},lean=0,tilt=0,rollA=0,invul=false;
 
@@ -646,16 +726,6 @@ function frame(now){
   Gp.rotation.y=body;
   squash=Math.max(0,squash-dt*5);animate(dt,sp);
 
-  // Postura de disparo: rifle segurado com as duas mãos
-  if(st!=='roll' && st!=='mantle'){
-    aL[0].rotation.x=-1.05;
-    aL[0].rotation.z=-.35;
-    aL[1].rotation.x=-.65;
-
-    aR[0].rotation.x=-1.05;
-    aR[0].rotation.z=.35;
-    aR[1].rotation.x=-.45;
-  }
   updateBots(dt);
   if(st==='roll')rollA=ss(Math.min(1,rollT/ROLLD))*Math.PI*2;else rollA=0;
   
@@ -705,6 +775,7 @@ function frame(now){
   tilt+=((st==='wall'?wside*.09:0)-tilt)*Math.min(1,6*dt);C.rotateZ(tilt);
   var fov=70+12*Math.min(1,Math.max(0,(sp-WALK)/(RUN-WALK)));
   if(Math.abs(C.fov-fov)>.05){C.fov+=(fov-C.fov)*Math.min(1,8*dt);C.updateProjectionMatrix()}
+  updateRig(dt,sp); // rifle no peito + mãos presas por IK (só visual)
   R.render(S,C);
 
   if(++fr%6===0){
